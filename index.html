@@ -141,7 +141,7 @@ async function refresh() {
   if (!H) { await pull(true); if (H) start(); return; }
   await pull(false);
   if (!H) return;
-  const codes = [...new Set([...H.pos.map(p => p[0]), ...H.st.flatMap(s => s[4].map(x => x[0])), ...H.tp.map(t => t[1])])];
+  const codes = [...new Set([...H.pos.map(p => p[0]), ...H.st.flatMap(s => s[4].map(x => x[0])), ...H.tp.map(t => t[1]), ...(H.y || []).map(x => x[0])])];
   try {
     for (let i = 0; i < codes.length; i += 50) {
       const r = await fetch("https://qt.gtimg.cn/q=" + codes.slice(i, i + 50).map(qc).join(","), {cache: "no-store", referrerPolicy: "no-referrer"});
@@ -164,7 +164,12 @@ function calc() {
             day: last && prev ? v * (last - prev) : null, chg: last && prev ? last / prev - 1 : null, pct: last && cost ? last / cost - 1 : null};
   }).sort((a, b) => (b.mv || 0) - (a.mv || 0));
   const mv = pos.reduce((s, p) => s + (p.mv || 0), 0);
-  const acct = {total: H.fixed + mv, mv, day: pos.reduce((s, p) => s + (p.day || 0), 0), pnl: pos.reduce((s, p) => s + (p.pnl || 0), 0)};
+  let day = pos.reduce((s, p) => s + (p.day || 0), 0), dayOk = false;
+  // 2026-12-01：有昨天收盘持仓 + 今天买卖净现金时，今天涨跌 = 现持仓×现价 − 昨持仓×昨收 + 卖出 − 买入 − 手续费（卖掉的算进去、转账不算）
+  if (H.y && H.y.every(([c]) => Q[c] && Q[c].prev) && pos.every(p => p.last)) {
+    day = mv - H.y.reduce((s, [c, v]) => s + v * Q[c].prev, 0) + (H.dl || 0); dayOk = true;
+  }
+  const acct = {total: H.fixed + mv, mv, day, dayOk, pnl: pos.reduce((s, p) => s + (p.pnl || 0), 0)};
   const st = H.st.map(([n, cap, total, date, hold]) => {
     let chg = 0, day = 0;
     hold.forEach(([c, sh, snap]) => { const q = Q[c]; if (q && q.last) { if (snap) chg += sh * (q.last - snap); if (q.prev) day += sh * (q.last - q.prev); } });
@@ -186,7 +191,7 @@ function home(C) {
   const a = C.acct, S = C.st;
   const live = S.reduce((s, x) => s + x.live, 0), day = S.reduce((s, x) => s + x.day, 0), cap = S.reduce((s, x) => s + x.cap, 0);
   let h = `<div class="card"><div class="mute">真实账户总资产（实时估算）</div><div class="big">${fm(a.total, 0)}</div>
-    <div class="grid"><div><span class="mute">今天涨跌</span><span class="${cl(a.day)}">${sg(a.day)}</span></div>
+    <div class="grid"><div><span class="mute">今天盈亏${a.dayOk ? "（含今天卖出的）" : ""}</span><span class="${cl(a.day)}">${sg(a.day)}</span></div>
     <div><span class="mute">持仓浮盈（按成本）</span><span class="${cl(a.pnl)}">${sg(a.pnl)}</span></div>
     <div><span class="mute">持仓市值</span>${fm(a.mv)}</div><div><span class="mute">现金 + 逆回购等</span>${fm(H.fixed)}</div></div></div>`;
   h += `<div class="card"><div class="row"><div><div class="mute">纸上合计（${S.length} 个策略，本金 ${fm(cap / 1e4)} 万）</div><div class="big">${fm(live)}</div></div>

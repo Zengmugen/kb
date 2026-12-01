@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>持仓看板</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#1b1f24;--mute:#7a828c;--line:#e6e8eb;--up:#d93026;--down:#138a3d;--warn:#b26b00;--acc:#2f6fde}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--card:#1c2025;--fg:#e8eaed;--mute:#8b939c;--line:#2a2f36;--up:#ff6b5e;--down:#3ccf74;--warn:#f0a63a;--acc:#6aa0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:70px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 16px 6px;display:flex;align-items:baseline;gap:8px}
+header h1{font-size:18px;margin:0;white-space:nowrap}
+header .t{color:var(--mute);font-size:12px;flex:1}
+header button{border:0;background:var(--acc);color:#fff;border-radius:14px;padding:4px 12px;font-size:13px}
+main{padding:0 16px}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin:10px 0}
+.big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mute{color:var(--mute);font-size:12px}
+.up{color:var(--up)}.down{color:var(--down)}.warn{color:var(--warn)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.grid div .mute{display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;border:1px solid var(--down);color:var(--down)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mute);padding:10px 0 12px;font-size:14px}
+nav button.on{color:var(--acc);font-weight:600}
+.err{background:var(--warn);color:#fff;border-radius:8px;padding:8px 12px;margin:10px 0}
+</style>
+</head>
+<body>
+<header><h1>持仓看板</h1><span class="t" id="ts">加载中…</span><button onclick="refresh()">刷新</button></header>
+<main id="main"></main>
+<nav>
+  <button data-p="home" class="on">总览</button>
+  <button data-p="pos">持仓</button>
+  <button data-p="tp">止盈</button>
+</nav>
+<script>
+// 持仓数据：电脑每天 9:31 / 11:30 / 15:40 加密传到本站 data.json（页面自己取、本机解密），推送链接 # 后面也带一份；行情直接从腾讯接口取，盈亏在手机上算。
+let H = null, Q = {}, page = "home", qtime = "";
+const KEY = "zkb_hold";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const fm = (x, d = 0) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("zh-CN", {minimumFractionDigits: d, maximumFractionDigits: d});
+const sg = (x, d = 0) => x == null || isNaN(x) ? "—" : (x > 0 ? "+" : "") + fm(x, d);
+const cl = x => x > 0 ? "up" : x < 0 ? "down" : "";
+const pc = x => x == null || isNaN(x) ? "—" : sg(x * 100, 2) + "%";
+const qc = c => (/^(5|6|9|11)/.test(c) ? "sh" : "sz") + c;
+const nm = c => (Q[c] && Q[c].name) || c;
+
+try { page = localStorage.getItem("zkb_page") || "home"; } catch (e) {}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { page = b.dataset.p; try { localStorage.setItem("zkb_page", page); } catch (e) {} render(); });
+
+async function decode(frag) {
+  const b = atob(frag.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((frag.length + 3) % 4));
+  const u = Uint8Array.from(b, c => c.charCodeAt(0));
+  const s = new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return JSON.parse(await new Response(s).text());
+}
+
+function keep(d) {                     // 比手上的新才换
+  if (!d || (H && (d.t || "") < (H.t || ""))) return false;
+  H = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  return true;
+}
+
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(j, pw) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name: "PBKDF2", salt: b64(j.s), iterations: j.it, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b64(j.iv)}, key, b64(j.ct))));
+}
+
+// 2026-12-01：电脑每次推持仓也把加密的持仓传到同一个网站的 data.json，打开页面自己取；密码每个浏览器输一次
+let lastFetch = 0, enc = null, asking = false;
+async function pull(force) {
+  if (!force && Date.now() - lastFetch < 60000) return;
+  lastFetch = Date.now();
+  try {
+    const r = await fetch("data.json?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) return;
+    enc = await r.json();
+  } catch (e) { return; }
+  if (H && (enc.t || "") <= (H.t || "")) return;
+  let pw = null; try { pw = localStorage.getItem("zkb_pw"); } catch (e) {}
+  if (!pw) { askPw(); return; }
+  try { keep(await decrypt(enc, pw)); }
+  catch (e) { try { localStorage.removeItem("zkb_pw"); } catch (e2) {} askPw("密码不对，再输一次"); }
+}
+
+function askPw(msg) {
+  asking = true;
+  $("#ts").textContent = "";
+  $("#main").innerHTML = `<div class="card"><div style="margin-bottom:8px">${esc(msg || "第一次打开，输一次密码（这个浏览器以后就记住了）")}</div>
+    <form id="pwf" class="row"><input id="pw" type="password" autocomplete="current-password" style="flex:1;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)">
+    <button style="border:0;background:var(--acc);color:#fff;border-radius:8px;padding:7px 14px;font-size:15px">确定</button></form></div>`;
+  $("#pwf").onsubmit = async ev => {
+    ev.preventDefault();
+    const pw = $("#pw").value.trim();
+    try { const d = await decrypt(enc, pw); try { localStorage.setItem("zkb_pw", pw); } catch (e) {} asking = false; keep(d); start(); }
+    catch (e) { askPw("密码不对，再输一次"); }
+  };
+}
+
+let started = false;
+function start() {
+  if (!H) return;
+  refresh();
+  if (started) return;
+  started = true;
+  setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+}
+
+async function init() {
+  const frag = location.hash.slice(1);
+  try { H = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  if (frag) {
+    try {
+      keep(await decode(frag));
+      history.replaceState(null, "", location.pathname);    // 地址栏去掉数据，加到主屏幕的就是干净网址
+    } catch (e) {
+      $("#main").innerHTML = '<div class="err">链接里的持仓数据解不开：' + esc(e.message || e) + '（手机浏览器太旧？换系统浏览器试试）</div>';
+    }
+  }
+  await pull(true);
+  if (!H) { if (!$("#pwf")) { $("#ts").textContent = ""; $("#main").innerHTML = '<div class="err">还没取到持仓数据（网络不通？点右上角刷新再试）</div>'; } return; }
+  start();
+}
+
+async function refresh() {
+  if (!H) { await pull(true); if (H) start(); return; }
+  await pull(false);
+  if (!H) return;
+  const codes = [...new Set([...H.pos.map(p => p[0]), ...H.st.flatMap(s => s[4].map(x => x[0])), ...H.tp.map(t => t[1])])];
+  try {
+    for (let i = 0; i < codes.length; i += 50) {
+      const r = await fetch("https://qt.gtimg.cn/q=" + codes.slice(i, i + 50).map(qc).join(","), {cache: "no-store", referrerPolicy: "no-referrer"});
+      const t = new TextDecoder("gbk").decode(await r.arrayBuffer());
+      t.split(";").forEach(line => {
+        const f = line.split("~");
+        if (f.length > 31) { Q[f[2]] = {name: f[1], last: +f[3], prev: +f[4], time: f[30]}; if (f[30] > qtime) qtime = f[30]; }
+      });
+    }
+  } catch (e) {
+    $("#ts").innerHTML = '<span class="warn">行情取不到</span>';
+  }
+  render();
+}
+
+function calc() {
+  const pos = H.pos.map(([c, v, cost]) => {
+    const q = Q[c] || {}, last = q.last, prev = q.prev;
+    return {c, v, cost, last, prev, mv: last ? v * last : null, pnl: last && cost ? v * (last - cost) : null,
+            day: last && prev ? v * (last - prev) : null, chg: last && prev ? last / prev - 1 : null, pct: last && cost ? last / cost - 1 : null};
+  }).sort((a, b) => (b.mv || 0) - (a.mv || 0));
+  const mv = pos.reduce((s, p) => s + (p.mv || 0), 0);
+  const acct = {total: H.fixed + mv, mv, day: pos.reduce((s, p) => s + (p.day || 0), 0), pnl: pos.reduce((s, p) => s + (p.pnl || 0), 0)};
+  const st = H.st.map(([n, cap, total, date, hold]) => {
+    let chg = 0, day = 0;
+    hold.forEach(([c, sh, snap]) => { const q = Q[c]; if (q && q.last) { if (snap) chg += sh * (q.last - snap); if (q.prev) day += sh * (q.last - q.prev); } });
+    const live = total + chg;
+    return {n, cap, live, day, cum: live - cap, date};
+  });
+  return {pos, acct, st};
+}
+
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.p === page));
+  if (!H || asking) return;
+  const qt = qtime ? qtime.slice(4, 6) + "-" + qtime.slice(6, 8) + " " + qtime.slice(8, 10) + ":" + qtime.slice(10, 12) + ":" + qtime.slice(12, 14) : "—";
+  $("#ts").innerHTML = "行情 " + esc(qt) + "<br>持仓 " + esc(H.t.slice(5));
+  $("#main").innerHTML = ({home, pos, tp})[page](calc());
+}
+
+function home(C) {
+  const a = C.acct, S = C.st;
+  const live = S.reduce((s, x) => s + x.live, 0), day = S.reduce((s, x) => s + x.day, 0), cap = S.reduce((s, x) => s + x.cap, 0);
+  let h = `<div class="card"><div class="mute">真实账户总资产（实时估算）</div><div class="big">${fm(a.total, 0)}</div>
+    <div class="grid"><div><span class="mute">今天涨跌</span><span class="${cl(a.day)}">${sg(a.day)}</span></div>
+    <div><span class="mute">持仓浮盈（按成本）</span><span class="${cl(a.pnl)}">${sg(a.pnl)}</span></div>
+    <div><span class="mute">持仓市值</span>${fm(a.mv)}</div><div><span class="mute">现金 + 逆回购等</span>${fm(H.fixed)}</div></div></div>`;
+  h += `<div class="card"><div class="row"><div><div class="mute">纸上合计（${S.length} 个策略，本金 ${fm(cap / 1e4)} 万）</div><div class="big">${fm(live)}</div></div>
+    <div class="num"><div class="mute">今天</div><div class="${cl(day)}">${sg(day)}</div><div class="mute">累计</div><div class="${cl(live - cap)}">${sg(live - cap)}</div></div></div></div>`;
+  h += `<div class="card"><table>` + S.map(s => `<tr><td><b>${esc(s.n)}</b><div class="mute">本金 ${fm(s.cap / 1e4)} 万</div></td>
+    <td class="num">${fm(s.live)}<div class="${cl(s.cum)}" style="font-size:12px">累计 ${sg(s.cum)}</div></td>
+    <td class="num"><span class="${cl(s.day)}">${sg(s.day)}</span><div class="mute">今天</div></td></tr>`).join("") +
+    `</table><div class="mute" style="margin-top:6px">按 ${esc(S[0] ? S[0].date.slice(5) : "")} 收盘的纸上持仓 × 实时行情估算；当天新买卖的要等 15:40 那次推送才算进去</div></div>`;
+  return h;
+}
+
+function pos(C) {
+  return `<div class="card"><table>` + C.pos.map(p => `<tr><td><b>${esc(nm(p.c))}</b><div class="mute">${esc(p.c)} · ${fm(p.v)}</div></td>
+    <td class="num">${fm(p.last, 3)}<div class="${cl(p.chg)}" style="font-size:12px">${pc(p.chg)}</div></td>
+    <td class="num"><span class="${cl(p.pnl)}">${sg(p.pnl)}</span><div class="mute">成本 ${fm(p.cost, 3)} · ${pc(p.pct)}</div></td></tr>`).join("") +
+    `</table><div class="mute" style="margin-top:6px">持仓来自 ${esc(H.src)}；中间一列是今天涨跌</div></div>`;
+}
+
+function tp() {
+  if (!H.tp.length) return '<div class="card mute">这份持仓里没有今天的止盈单（15:40 那次推送是收盘后的，第二天的止盈单 9:31 那次才有）</div>';
+  return `<div class="card"><table>` + H.tp.map(([k, c, want, px, filled, avg]) => {
+    const q = Q[c] || {}, gap = q.last ? px / q.last - 1 : null;
+    return `<tr><td><b>${esc(nm(c))}</b><div class="mute">${esc(k)} · ${fm(want)}</div></td>
+      <td class="num">${fm(px, 3)}<div class="mute">现价 ${fm(q.last, 3)}</div></td>
+      <td class="num">${filled ? `<span class="tag">已成交 ${fm(filled)}</span>` : (q.last && q.last >= px ? '<span class="up">已到价</span>' : `<span class="mute">还差 ${pc(gap)}</span>`)}</td></tr>`; }).join("") +
+    `</table><div class="mute" style="margin-top:6px">「已成交」以推送那一刻为准；之后到价的显示「已到价」，成交与否看下一次推送</div></div>`;
+}
+
+init();
+</script>
+</body>
+</html>

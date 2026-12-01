@@ -111,13 +111,24 @@ function askPw(msg) {
   };
 }
 
+// 2026-12-01 用户：收盘后不用刷新。只在交易时间（北京时间工作日 9:15–11:32、13:00–15:03）每 15 秒自动刷新；
+// 节假日：行情日期不是今天就当休市。打开页面 / 切回来 / 点刷新 照样取一次。
+function trading() {
+  const d = new Date(Date.now() + (new Date().getTimezoneOffset() + 480) * 60000);   // 换成北京时间
+  const wd = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
+  if (wd === 0 || wd === 6) return false;
+  const ymd = "" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  if (qtime && qtime.slice(0, 8) !== ymd && m > 9 * 60 + 35) return false;   // 9:35 后行情还是旧日期 = 休市
+  return (m >= 555 && m <= 692) || (m >= 780 && m <= 903);
+}
+
 let started = false;
 function start() {
   if (!H) return;
   refresh();
   if (started) return;
   started = true;
-  setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+  setInterval(() => { if (!document.hidden && trading()) refresh(); }, 15000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 }
 

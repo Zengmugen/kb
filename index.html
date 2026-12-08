@@ -245,7 +245,14 @@ function pnl() {
   const box = (t, rs) => `<div><span class="mute">${t}</span><span class="${cl(sum(rs))}">${sg(sum(rs))}</span> <span class="mute">${pc(chain(rs))}</span></div>`;
   let h = `<div class="card"><div class="mute">实盘总资产（${esc(last[0].slice(5))} 收盘）</div><div class="big">${fm(last[1], 0)}</div><div class="grid">
     ${box("今天（" + last[0].slice(5) + "）", [last])}${box("本月", R.filter(r => r[0].startsWith(mo)))}
-    ${box("今年", R.filter(r => r[0].startsWith(yr)))}${box("累计（" + R[0][0].slice(2).replace(/-/g, ".") + " 起）", R)}</div></div>`;
+    ${box("今年", R.filter(r => r[0].startsWith(yr)))}${box("累计（" + R[0][0].slice(2).replace(/-/g, ".") + " 起）", R)}</div>`;
+  if (HS.pre != null) {                // 2026-12-08 用户：总共转入 62 万 → 账户从开户算的总盈亏
+    const tin = HS.pre + R.reduce((s, r) => s + (r[4] || 0), 0), all = last[1] - tin, before = (R[0][1] - R[0][5] - R[0][4]) - HS.pre;
+    h += `<div class="row" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><div><div class="mute">开户至今总盈亏（共转入 ${fm(tin / 1e4, 1)} 万）</div>
+      <span class="${cl(all)}" style="font-size:18px;font-weight:600">${sg(all)}</span> <span class="mute">${pc(all / tin)}</span></div>
+      <div class="num mute">其中 ${esc(R[0][0].slice(5))} 以前<br><span class="${cl(before)}">${sg(before)}</span></div></div>`;
+  }
+  h += `</div>`;
   // 月历（周一到周五）
   const [y, m] = calM.split("-").map(Number), byD = Object.fromEntries(R.map(r => [r[0], r]));
   const mr = R.filter(r => r[0].startsWith(calM));

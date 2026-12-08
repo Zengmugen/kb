@@ -304,7 +304,7 @@ function pnl() {
     <div><span class="mute">最大单日赚（${esc(best[0].slice(5))}）</span><span class="${cl(best[5])}">${sg(best[5])}</span></div>
     <div><span class="mute">最大单日亏（${esc(worst[0].slice(5))}）</span><span class="${cl(worst[5])}">${sg(worst[5])}</span></div>
     <div><span class="mute">手续费合计</span>${fm(R.reduce((s, r) => s + (r[9] || 0), 0), 2)}</div>
-    <div><span class="mute">累计转入转出</span>${tin ? sg(tin) : "—"}</div></div></div>`;
+    <div><span class="mute">记录期内转入转出</span>${tin ? sg(tin) : "—"}</div></div></div>`;
   // 流水
   h += `<div class="card"><table>` + R.slice().reverse().map(r => `<tr onclick="calM='${r[0].slice(0, 7)}';pickDay('${r[0]}');scrollTo(0,0)">
     <td>${esc(r[0].slice(5))}${r[10] ? `<div class="mute">${esc(r[10])}</div>` : ""}</td>

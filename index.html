@@ -212,11 +212,14 @@ function calc() {
     day = mv - H.y.reduce((s, [c, v]) => s + v * Q[c].prev, 0) + (H.dl || 0); dayOk = true;
   }
   const acct = {total: H.fixed + mv, mv, day, dayOk, pnl: pos.reduce((s, p) => s + (p.pnl || 0), 0)};
-  const st = H.st.map(([n, cap, total, date, hold]) => {
+  // 2026-12-14：deals = 今天真实成交分到这个策略的 [代码, 份数变化, 净现金]；live=0 是还没实盘的（全天候）
+  const same = qtime.slice(0, 8) === H.t.slice(0, 10).replace(/-/g, "");
+  const st = H.st.map(([n, cap, total, date, hold, deals, lv]) => {
     let chg = 0, day = 0;
+    (deals || []).forEach(([c, dv, cash]) => { const q = Q[c]; if (q && q.last) { const g = dv * q.last + cash; chg += g; day += same ? g : dv * (q.last - q.prev); } });
     hold.forEach(([c, sh, snap]) => { const q = Q[c]; if (q && q.last) { if (snap) chg += sh * (q.last - snap); if (q.prev) day += sh * (q.last - q.prev); } });
     const live = total + chg;
-    return {n, cap, live, day, cum: live - cap, date};
+    return {n, cap, live, day, cum: live - cap, date, real: lv !== 0};
   });
   return {pos, acct, st};
 }
@@ -326,10 +329,14 @@ function home(C) {
     <div><span class="mute">持仓市值</span>${fm(a.mv)}</div><div><span class="mute">现金 + 逆回购等</span>${fm(H.fixed)}</div></div></div>`;
   h += `<div class="card"><div class="row"><div><div class="mute">纸上合计（${S.length} 个策略，本金 ${fm(cap / 1e4)} 万）</div><div class="big">${fm(live)}</div></div>
     <div class="num"><div class="mute">今天</div><div class="${cl(day)}">${sg(day)}</div><div class="mute">累计</div><div class="${cl(live - cap)}">${sg(live - cap)}</div></div></div></div>`;
-  h += `<div class="card"><table>` + S.map(s => `<tr><td><b>${esc(s.n)}</b><div class="mute">本金 ${fm(s.cap / 1e4)} 万</div></td>
-    <td class="num">${fm(s.live)}<div class="${cl(s.cum)}" style="font-size:12px">累计 ${sg(s.cum)}</div></td>
-    <td class="num"><span class="${cl(s.day)}">${sg(s.day)}</span><div class="mute">今天</div></td></tr>`).join("") +
-    `</table><div class="mute" style="margin-top:6px">按 ${esc(S[0] ? S[0].date.slice(5) : "")} 收盘的纸上持仓 × 实时行情估算；当天新买卖的要等 15:40 那次推送才算进去</div></div>`;
+  const R = S.filter(x => x.real), P = S.filter(x => !x.real), add = (L, k) => L.reduce((s, x) => s + x[k], 0);
+  const row = (t, sub, v, cum, d, bg) => `<tr${bg ? ' style="background:var(--bg)"' : ""}><td><b>${t}</b><div class="mute">${sub}</div></td>
+    <td class="num">${fm(v)}<div class="${cl(cum)}" style="font-size:12px">累计 ${sg(cum)}</div></td>
+    <td class="num"><span class="${cl(d)}">${sg(d)}</span><div class="mute">今天</div></td></tr>`;
+  const one = s => row(esc(s.n), `本金 ${fm(s.cap / 1e4)} 万${s.real ? "" : " · 纸上，还没实盘"}`, s.live, s.cum, s.day);
+  h += `<div class="card"><table>` + R.map(one).join("") +
+    (P.length ? row(`${R.length} 个实盘策略合计`, `本金 ${fm(add(R, "cap") / 1e4)} 万`, add(R, "live"), add(R, "cum"), add(R, "day"), 1) + P.map(one).join("") : "") +
+    `</table><div class="mute" style="margin-top:6px">按 ${esc(S[0] ? S[0].date.slice(5) : "")} 收盘的持仓 + ${esc(H.t.slice(5))} 前的真实成交 × 实时行情估算。实盘策略合计的「今天」应和最上面真实账户的「今天盈亏」基本一致；总资产不一样，因为账户里还有深跌档和全天候先放的钱</div></div>`;
   return h;
 }
 

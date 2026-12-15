@@ -9,16 +9,16 @@
 <meta name="robots" content="noindex">
 <title>持仓看板</title>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--fg:#1b1f24;--mute:#7a828c;--line:#e6e8eb;--up:#d93026;--down:#138a3d;--warn:#b26b00;--acc:#2f6fde}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--card:#1c2025;--fg:#e8eaed;--mute:#8b939c;--line:#2a2f36;--up:#ff6b5e;--down:#3ccf74;--warn:#f0a63a;--acc:#6aa0ff}}
+:root{color-scheme:dark;--bg:#0b0e13;--card:rgba(22,27,36,.88);--fg:#e9edf3;--mute:#8d97a7;--line:#262d39;--up:#eb6263;--down:#0aac23;--warn:#fbb315;--acc:#338ced;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#5f6878}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:70px}
-header{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 16px 6px;display:flex;align-items:baseline;gap:8px}
+body{margin:0;background:radial-gradient(900px 500px at 10% -10%,#16233a 0%,var(--bg) 60%) fixed,var(--bg);color:var(--fg);font:15px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:70px}
+header{position:sticky;top:0;z-index:3;background:rgba(11,14,19,.82);backdrop-filter:blur(10px);padding:12px 16px 6px;display:flex;align-items:baseline;gap:8px}
 header h1{font-size:18px;margin:0;white-space:nowrap}
 header .t{color:var(--mute);font-size:12px;flex:1}
 header button{border:0;background:var(--acc);color:#fff;border-radius:14px;padding:4px 12px;font-size:13px}
 main{padding:0 16px}
-.card{background:var(--card);border-radius:12px;padding:12px 14px;margin:10px 0}
+.card{background:var(--card);border-radius:14px;padding:12px 14px;margin:10px 0;box-shadow:0 0 0 1px var(--line),0 6px 24px rgba(0,0,0,.35);position:relative;overflow:hidden;backdrop-filter:blur(6px)}
 .big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mute{color:var(--mute);font-size:12px}
@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}
 .tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;border:1px solid var(--down);color:var(--down)}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:3;display:flex;background:rgba(16,20,27,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;color:var(--mute);padding:10px 0 12px;font-size:14px}
 nav button.on{color:var(--acc);font-weight:600}
 .err{background:var(--warn);color:#fff;border-radius:8px;padding:8px 12px;margin:10px 0}
@@ -42,9 +42,65 @@ nav button.on{color:var(--acc);font-weight:600}
 .cal .d{background:var(--bg)}.cal .d.sel{outline:2px solid var(--acc)}
 .cal .d b{display:block;font-weight:400;color:var(--mute);font-size:11px}
 .cal .gain{background:color-mix(in srgb,var(--up) 16%,transparent)}.cal .loss{background:color-mix(in srgb,var(--down) 16%,transparent)}
+/* ── 驾驶舱样式（2026-12-15）── */
+#bgfx{position:fixed;inset:0;z-index:0;pointer-events:none}
+html,body{overflow-x:hidden}main{position:relative;z-index:1}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(51,140,237,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(51,140,237,.05) 1px,transparent 1px);background-size:32px 32px;mask-image:radial-gradient(ellipse at 50% 20%,#000 25%,transparent 75%)}
+header h1{background:linear-gradient(90deg,#fff,#9cc8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{font-size:38px;font-weight:700;letter-spacing:.5px;font-variant-numeric:tabular-nums;line-height:1.15;background:linear-gradient(90deg,#fff,#9cc8ff 60%,#5fe0c4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.flow::before{content:"";position:absolute;inset:0;border-radius:14px;padding:1px;pointer-events:none;background:conic-gradient(from var(--ang),transparent 0 70%,rgba(51,140,237,.9) 80%,rgba(0,168,136,.9) 88%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite}
+@property --ang{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes spin{to{--ang:360deg}}
+.ticker{overflow:hidden;height:30px;position:relative;margin:4px 0 2px;border-radius:10px;box-shadow:0 0 0 1px var(--line);background:rgba(16,20,27,.7)}
+.ticker .rail{display:flex;gap:26px;white-space:nowrap;position:absolute;top:5px;animation:roll 32s linear infinite;font-size:13px;font-variant-numeric:tabular-nums}
+.ticker b{color:var(--mute);font-weight:400;margin-right:6px}
+@keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0}
+.sc{margin:0;padding:11px 12px 10px 15px;min-width:0}
+.sc::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);box-shadow:0 0 12px var(--c)}
+.sc .n{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.sc .n i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.sc .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.sc .r{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.sc.paper{opacity:.6}
+.sc .b{position:absolute;top:9px;right:9px;font-size:10px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:0 6px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;padding:10px 14px}
+.mock{color:var(--warn);font-size:10px;border:1px solid #5b4712;border-radius:6px;padding:0 5px}
+.fade{opacity:0;animation:fadeup .6s ease-out forwards}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+svg text{fill:#5f6878;font-size:10px}
+/* ── 加强版（2026-12-15「效果不炫酷啊」）── */
+.aurora{position:fixed;inset:-20%;z-index:0;pointer-events:none;filter:blur(60px);opacity:.55}
+.aurora i{position:absolute;border-radius:50%;mix-blend-mode:screen}
+.aurora i:nth-child(1){width:60vw;height:60vw;left:-5%;top:0;background:#1f5fd6;animation:drift1 16s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:55vw;height:55vw;right:-10%;top:25%;background:#0a8f7a;animation:drift2 19s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:50vw;height:50vw;left:20%;bottom:-5%;background:#6a3fd6;animation:drift1 23s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(18vw,12vh) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-16vw,-10vh) scale(.9)}}
+.card{background:linear-gradient(160deg,rgba(30,38,52,.78),rgba(14,18,25,.78));box-shadow:0 0 0 1px rgba(120,170,255,.14),0 8px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.09) 50%,transparent 60%);background-size:250% 100%;animation:holo 5.5s ease-in-out infinite}
+@keyframes holo{0%,55%{background-position:120% 0}100%{background-position:-120% 0}}
+.sc::after{content:none}
+.sc{box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent),0 0 18px color-mix(in srgb,var(--c) 22%,transparent),0 8px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.sc .edge{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);box-shadow:0 0 14px var(--c),0 0 4px var(--c)}
+.sc .v{text-shadow:0 0 14px color-mix(in srgb,var(--c) 55%,transparent)}
+.sc .meter{position:relative;height:4px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:8px;overflow:hidden}
+.sc .meter b{position:absolute;top:0;bottom:0;border-radius:2px}
+.sc .meter::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.25)}
+.hero{text-shadow:none;filter:drop-shadow(0 0 12px rgba(80,160,255,.55));animation:glow 3s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 20px rgba(80,200,255,.85))}}
+.live{display:inline-block;width:7px;height:7px;border-radius:50%;background:#0aac23;box-shadow:0 0 8px #0aac23;margin-right:6px;vertical-align:1px;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+.ticker{box-shadow:0 0 0 1px rgba(51,140,237,.35),0 0 16px rgba(51,140,237,.18)}
+.ticker::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--bg),transparent 8%,transparent 92%,var(--bg))}
+.flow::before{padding:1.5px;background:conic-gradient(from var(--ang),transparent 0 60%,#338ced 72%,#5fe0c4 82%,#b48cff 90%,transparent 98%)}
+.sum{box-shadow:0 0 0 1px rgba(95,224,196,.35),0 0 18px rgba(95,224,196,.15)}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important}.fade{opacity:1}}
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="bgfx"></canvas>
 <header><h1>持仓看板</h1><span class="t" id="ts">加载中…</span><button onclick="refresh()">刷新</button></header>
 <main id="main"></main>
 <nav>
@@ -63,7 +119,10 @@ const fm = (x, d = 0) => x == null || isNaN(x) ? "—" : Number(x).toLocaleStrin
 const sg = (x, d = 0) => x == null || isNaN(x) ? "—" : (x > 0 ? "+" : "") + fm(x, d);
 const cl = x => x > 0 ? "up" : x < 0 ? "down" : "";
 const pc = x => x == null || isNaN(x) ? "—" : sg(x * 100, 2) + "%";
-const qc = c => (/^(5|6|9|11)/.test(c) ? "sh" : "sz") + c;
+const qc = c => /^(sh|sz)/.test(c) ? c : (/^(5|6|9|11)/.test(c) ? "sh" : "sz") + c;
+// 行情条：指数（腾讯行情代码要带 sh/sz；Q 里按去掉前缀的代码存，和持仓代码不重号）
+const IDX = [["sh000300", "沪深300"], ["sh000852", "中证1000"], ["sz399006", "创业板指"], ["sh000688", "科创50"], ["sh000922", "中证红利"], ["sh000832", "中证转债"]];
+let painted = false;                   // 第一次画总览才播动画（之后每 15 秒刷新不再重播）
 const nm = c => (Q[c] && Q[c].name) || c;
 
 try { page = localStorage.getItem("zkb_page") || "home"; } catch (e) {}
@@ -162,6 +221,27 @@ function start() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 }
 
+(function bgfx() {
+  const cv = $("#bgfx"), cx = cv.getContext("2d"); let W, Hh, P;
+  const init = () => { W = cv.width = innerWidth; Hh = cv.height = innerHeight;
+    P = Array.from({length: Math.min(40, Math.round(W * Hh / 14000))}, () => ({x: Math.random() * W, y: Math.random() * Hh, vx: (Math.random() - .5) * .2, vy: (Math.random() - .5) * .2})); };
+  init(); addEventListener("resize", init);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let last = 0;
+  (function tick(now) {
+    if (!document.hidden && now - last > 50) {           // 约 20 帧/秒，后台不画，省电
+      last = now; cx.clearRect(0, 0, W, Hh);
+      for (const p of P) { p.x = (p.x + p.vx + W) % W; p.y = (p.y + p.vy + Hh) % Hh; }
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
+        if (d < 110) { cx.strokeStyle = `rgba(51,140,237,${(1 - d / 110) * .16})`; cx.beginPath(); cx.moveTo(P[i].x, P[i].y); cx.lineTo(P[j].x, P[j].y); cx.stroke(); }
+      }
+      cx.fillStyle = "rgba(120,180,255,.5)"; for (const p of P) { cx.beginPath(); cx.arc(p.x, p.y, 1.2, 0, 7); cx.fill(); }
+    }
+    if (!still) requestAnimationFrame(tick);
+  })(0);
+})();
+
 async function init() {
   const frag = location.hash.slice(1);
   try { H = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
@@ -183,7 +263,7 @@ async function refresh() {
   await pull(false);
   if (!H) return;
   pullHist();
-  const codes = [...new Set([...H.pos.map(p => p[0]), ...H.st.flatMap(s => s[4].map(x => x[0])), ...H.tp.map(t => t[1]), ...(H.y || []).map(x => x[0])])];
+  const codes = [...IDX.map(x => x[0]), ...new Set([...H.pos.map(p => p[0]), ...H.st.flatMap(s => s[4].map(x => x[0])), ...H.tp.map(t => t[1]), ...(H.y || []).map(x => x[0])])];
   try {
     for (let i = 0; i < codes.length; i += 50) {
       const r = await fetch("https://qt.gtimg.cn/q=" + codes.slice(i, i + 50).map(qc).join(","), {cache: "no-store", referrerPolicy: "no-referrer"});
@@ -230,6 +310,12 @@ function render() {
   const qt = qtime ? qtime.slice(4, 6) + "-" + qtime.slice(6, 8) + " " + qtime.slice(8, 10) + ":" + qtime.slice(10, 12) + ":" + qtime.slice(12, 14) : "—";
   $("#ts").innerHTML = "行情 " + esc(qt) + "<br>持仓 " + esc(H.t.slice(5));
   $("#main").innerHTML = ({home, pos, tp, pnl})[page](calc());
+  document.querySelectorAll(".hero[data-to]").forEach(el => {
+    const to = +el.dataset.to; if (!to || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t0 = performance.now(); el.removeAttribute("data-to");
+    const step = now => { const p = Math.min(1, (now - t0) / 1200), e = 1 - Math.pow(1 - p, 3); el.textContent = fm(to * e, 0); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
 }
 
 // ---------- 盈亏页 ----------
@@ -320,23 +406,36 @@ function pnl() {
   return h;
 }
 
+// 累计收益条：中线 = 0，往右红（赚）往左绿（亏），满格 = ±10%
+function meter(r) {
+  const w = Math.min(Math.abs(r) / 0.10, 1) * 50, c = r >= 0 ? "#eb6263" : "#0aac23";
+  return `<div class="meter" title="累计 ${pc(r)}（满格 ±10%）"><b style="${r >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${c};box-shadow:0 0 8px ${c}"></b></div>`;
+}
+
 function home(C) {
-  const a = C.acct, S = C.st;
-  const live = S.reduce((s, x) => s + x.live, 0), day = S.reduce((s, x) => s + x.day, 0), cap = S.reduce((s, x) => s + x.cap, 0);
-  let h = `<div class="card"><div class="mute">真实账户总资产（实时估算）</div><div class="big">${fm(a.total, 0)}</div>
-    <div class="grid"><div><span class="mute">今天盈亏${a.dayOk ? "（含今天卖出的）" : ""}</span><span class="${cl(a.day)}">${sg(a.day)}</span></div>
-    <div><span class="mute">持仓浮盈（按成本）</span><span class="${cl(a.pnl)}">${sg(a.pnl)}</span></div>
+  const a = C.acct, S = C.st, first = !painted; painted = true;
+  const an = first ? " fade" : "", dl = i => first ? ` style="animation-delay:${i * 0.07}s"` : "";
+  // 行情条：指数 + 持仓里涨跌最大的几只
+  const tk = IDX.filter(([c]) => Q[c.slice(2)] && Q[c.slice(2)].prev).map(([c, n]) => { const q = Q[c.slice(2)]; return [n, q.last, q.last / q.prev - 1, 2]; })
+    .concat(C.pos.filter(p => p.chg != null).sort((x, y) => Math.abs(y.chg) - Math.abs(x.chg)).slice(0, 6).map(p => [nm(p.c), p.last, p.chg, 3]));
+  const one = tk.map(([n, v, c, d]) => `<span><b>${esc(n)}</b>${fm(v, d)} <span class="${cl(c)}">${c > 0 ? "▲" : c < 0 ? "▼" : ""} ${pc(c)}</span></span>`).join("");
+  let h = tk.length ? `<div class="ticker"><div class="rail">${one}${one}</div></div>` : "";
+  h += `<div class="card flow${an}"><div class="row"><span class="mute"><span class="live"></span>真实账户总资产（实时估算）</span><span class="mute">${a.dayOk ? "含今天卖出的" : ""}</span></div>
+    <div class="hero" data-to="${first ? Math.round(a.total) : ""}">${fm(a.total, 0)}</div>
+    <div class="grid"><div><span class="mute">今天盈亏</span><b class="${cl(a.day)}" style="font-size:18px">${sg(a.day)}</b></div>
+    <div><span class="mute">持仓浮盈（按成本）</span><b class="${cl(a.pnl)}" style="font-size:18px">${sg(a.pnl)}</b></div>
     <div><span class="mute">持仓市值</span>${fm(a.mv)}</div><div><span class="mute">现金 + 逆回购等</span>${fm(H.fixed)}</div></div></div>`;
-  h += `<div class="card"><div class="row"><div><div class="mute">纸上合计（${S.length} 个策略，本金 ${fm(cap / 1e4)} 万）</div><div class="big">${fm(live)}</div></div>
-    <div class="num"><div class="mute">今天</div><div class="${cl(day)}">${sg(day)}</div><div class="mute">累计</div><div class="${cl(live - cap)}">${sg(live - cap)}</div></div></div></div>`;
   const R = S.filter(x => x.real), P = S.filter(x => !x.real), add = (L, k) => L.reduce((s, x) => s + x[k], 0);
-  const row = (t, sub, v, cum, d, bg) => `<tr${bg ? ' style="background:var(--bg)"' : ""}><td><b>${t}</b><div class="mute">${sub}</div></td>
-    <td class="num">${fm(v)}<div class="${cl(cum)}" style="font-size:12px">累计 ${sg(cum)}</div></td>
-    <td class="num"><span class="${cl(d)}">${sg(d)}</span><div class="mute">今天</div></td></tr>`;
-  const one = s => row(esc(s.n), `本金 ${fm(s.cap / 1e4)} 万${s.real ? "" : " · 纸上，还没实盘"}`, s.live, s.cum, s.day);
-  h += `<div class="card"><table>` + R.map(one).join("") +
-    (P.length ? row(`${R.length} 个实盘策略合计`, `本金 ${fm(add(R, "cap") / 1e4)} 万`, add(R, "live"), add(R, "cum"), add(R, "day"), 1) + P.map(one).join("") : "") +
-    `</table><div class="mute" style="margin-top:6px">按 ${esc(S[0] ? S[0].date.slice(5) : "")} 收盘的持仓 + ${esc(H.t.slice(5))} 前的真实成交 × 实时行情估算。实盘策略合计的「今天」应和最上面真实账户的「今天盈亏」基本一致；总资产不一样，因为账户里还有深跌档和全天候先放的钱</div></div>`;
+  const COL = {"ETF轮动": "--s1", "四核心": "--s2", "宽基缠论": "--s3", "三策略": "--s4", "可转债": "--s5"};
+  const card = (s, i) => `<div class="card sc${s.real ? "" : " paper"}${an}" style="--c:var(${COL[s.n] || "--s6"})${first ? `;animation-delay:${0.15 + i * 0.07}s` : ""}">
+    <span class="edge"></span>${s.real ? "" : '<span class="b">纸上</span>'}<div class="n"><i></i>${esc(s.n)}</div><div class="v">${fm(s.live)}</div>
+    <div class="r"><span>今天</span><span class="${cl(s.day)}">${sg(s.day)}</span></div>
+    <div class="r"><span>累计</span><span class="${cl(s.cum)}">${sg(s.cum)} ${pc(s.cum / s.cap)}</span></div>
+    ${meter(s.cum / s.cap)}</div>`;
+  h += `<div class="sgrid">` + R.map(card).join("") + P.map((s, i) => card(s, R.length + i)).join("") + `</div>`;
+  if (P.length) h += `<div class="card sum"><span><b>${R.length} 个实盘策略合计</b> <span class="mute">本金 ${fm(add(R, "cap") / 1e4)} 万</span></span>
+    <span class="num">${fm(add(R, "live"))}　<span class="${cl(add(R, "day"))}">今天 ${sg(add(R, "day"))}</span></span></div>`;
+  h += `<div class="mute" style="margin:4px 2px 8px">策略按 ${esc(S[0] ? S[0].date.slice(5) : "")} 收盘的持仓 + ${esc(H.t.slice(5))} 前的真实成交 × 实时行情估算；实盘策略合计的「今天」应和真实账户的「今天盈亏」基本一致，总资产差的是深跌档和全天候先放的钱</div>`;
   return h;
 }
 

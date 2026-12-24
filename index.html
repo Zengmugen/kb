@@ -332,7 +332,7 @@ function pnl() {
   if (!calM) calM = mo;
   const sum = rs => rs.reduce((s, r) => s + (r[5] || 0), 0);
   const TIN = HS.pre != null ? HS.pre + R.reduce((s, r) => s + (r[4] || 0), 0) : null;
-  // 9-02～11-10 只有同花顺的盈亏、没有总资产（收益率空）：含这些天的区间，收益率按 盈亏 ÷ 总转入 估
+  // 9-02～11-10 只有光大证券 APP 的盈亏、没有总资产（收益率空）：含这些天的区间，收益率按 盈亏 ÷ 总转入 估
   const rate = rs => rs.every(r => r[6] != null) ? chain(rs) : TIN ? sum(rs) / TIN : null;
   const box = (t, rs) => `<div><span class="mute">${t}</span><span class="${cl(sum(rs))}">${sg(sum(rs))}</span> <span class="mute">${pc(rate(rs))}</span></div>`;
   let h = `<div class="card"><div class="mute">实盘总资产（${esc(last[0].slice(5))} 收盘）</div><div class="big">${fm(last[1], 0)}</div><div class="grid">
@@ -414,7 +414,7 @@ function meter(r) {
 
 function home(C) {
   const a = C.acct, S = C.st, first = !painted; painted = true;
-  const tin = HS && HS.pre != null ? HS.pre + HS.rows.reduce((s, r) => s + (r[4] || 0), 0) : null;   // 共转入（含 8 月 25 日起的每日盈亏）
+  const tin = HS && HS.pre != null ? HS.pre + HS.rows.reduce((s, r) => s + (r[4] || 0), 0) : null;   // 共转入（含 7 月 30 日起的每日盈亏）
   const an = first ? " fade" : "", dl = i => first ? ` style="animation-delay:${i * 0.07}s"` : "";
   // 行情条：指数 + 持仓里涨跌最大的几只
   const tk = IDX.filter(([c]) => Q[c.slice(2)] && Q[c.slice(2)].prev).map(([c, n]) => { const q = Q[c.slice(2)]; return [n, q.last, q.last / q.prev - 1, 2]; })
@@ -426,7 +426,7 @@ function home(C) {
     <div class="grid"><div><span class="mute">今天盈亏</span><b class="${cl(a.day)}" style="font-size:18px">${sg(a.day)}</b></div>
     <div><span class="mute">持仓浮盈（按成本）</span><b class="${cl(a.pnl)}" style="font-size:18px">${sg(a.pnl)}</b></div>
     <div><span class="mute">持仓市值</span>${fm(a.mv)}</div><div><span class="mute">现金 + 逆回购等</span>${fm(H.fixed)}</div></div>
-    ${tin ? `<div class="row" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><span class="mute">开户至今盈亏（共转入 ${fm(tin / 1e4, 1)} 万，含 8 月 25 日起每日盈亏）</span><span><b class="${cl(a.total - tin)}" style="font-size:16px">${sg(a.total - tin)}</b> <span class="mute">${pc((a.total - tin) / tin)}</span></span></div>` : ""}</div>`;
+    ${tin ? `<div class="row" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><span class="mute">开户至今盈亏（共转入 ${fm(tin / 1e4, 1)} 万，含 7 月 30 日起每日盈亏）</span><span><b class="${cl(a.total - tin)}" style="font-size:16px">${sg(a.total - tin)}</b> <span class="mute">${pc((a.total - tin) / tin)}</span></span></div>` : ""}</div>`;
   const R = S.filter(x => x.real), P = S.filter(x => !x.real), add = (L, k) => L.reduce((s, x) => s + x[k], 0);
   const COL = {"ETF轮动": "--s1", "四核心": "--s2", "宽基缠论": "--s3", "三策略": "--s4", "可转债": "--s5"};
   const card = (s, i) => `<div class="card sc${s.real ? "" : " paper"}${an}" style="--c:var(${COL[s.n] || "--s6"})${first ? `;animation-delay:${0.15 + i * 0.07}s` : ""}">
